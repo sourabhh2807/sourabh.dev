@@ -1,26 +1,210 @@
 @import "tailwindcss";
 
+/* =========================================================
+   DESIGN TOKENS — sourced from DESIGN_SPEC.md §1, §2, §3, §5
+   Single source of truth. Don't hard-code colors elsewhere.
+   ========================================================= */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Backgrounds */
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-elevated: #111111;
+  --surface-glass: rgba(10, 10, 10, 0.6);
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-purple: rgba(168, 85, 247, 0.4);
+
+  /* Text */
+  --text-primary: #ededed;
+  --text-muted: #888888;
+  --text-dim: #555555;
+  --text-extra-dim: #1a1a1a;
+
+  /* Accent — Purple (use sparingly: live signals, hover, easter eggs) */
+  --accent-purple: #a855f7;
+  --accent-purple-light: #c084fc;
+  --accent-purple-dim: rgba(168, 85, 247, 0.15);
+
+  /* Status */
+  --live-green: #10b981;
+  --live-green-glow: rgba(16, 185, 129, 0.4);
+  --warning: #f59e0b;
+  --error: #ef4444;
+
+  /* Sparkline colors */
+  --spark-uptime: #10b981;
+  --spark-requests: #a855f7;
+  --spark-latency: #f59e0b;
+  --spark-deploy: #059669;
+
+  /* Spacing */
+  --container-max: 1280px;
+  --gutter: 24px;
+  --gutter-mobile: 16px;
+  --section-py: 160px;
+  --section-py-mobile: 80px;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-hover: 200ms;
+  --dur-reveal: 600ms;
+  --dur-page: 400ms;
 }
 
+/* Tailwind v4: register tokens as utilities (bg-bg, text-primary, etc.) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-dim: var(--text-dim);
+
+  --color-accent: var(--accent-purple);
+  --color-accent-light: var(--accent-purple-light);
+
+  --color-live: var(--live-green);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* =========================================================
+   BASE
+   ========================================================= */
+html {
+  scroll-behavior: smooth;
+  background: var(--bg);
+  color-scheme: dark;
+  /* Anchor links should land below the 56px fixed nav. */
+  scroll-padding-top: 72px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01", "cv11";
+}
+
+code,
+pre,
+.font-mono,
+[data-mono] {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--accent-purple-dim);
+  color: var(--text-primary);
+}
+
+/* =========================================================
+   FOCUS RINGS — spec §9, never removed
+   ========================================================= */
+*:focus {
+  outline: none;
+}
+*:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip-to-content (visible on focus) */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  padding: 8px 12px;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-jetbrains);
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  transform: translateY(-200%);
+  transition: transform var(--dur-hover) var(--ease-out-expo);
+  z-index: 100;
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* =========================================================
+   REDUCED MOTION — spec §5
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-cursor-dot],
+  [data-cursor-ring] {
+    display: none !important;
+  }
+}
+
+/* When the custom cursor is mounted, hide the native one. The cursor
+   component sets/removes the .custom-cursor-on class on <html>. */
+.custom-cursor-on,
+.custom-cursor-on * {
+  cursor: none !important;
+}
+/* Re-enable native caret on text inputs so users can see where they're typing. */
+.custom-cursor-on input,
+.custom-cursor-on textarea,
+.custom-cursor-on [contenteditable="true"] {
+  cursor: text !important;
+}
+
+/* =========================================================
+   SHARED UTILITIES
+   ========================================================= */
+.container-page {
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter-mobile);
+}
+@media (min-width: 768px) {
+  .container-page {
+    padding-inline: var(--gutter);
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-jetbrains);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-purple);
+}
+
+.h-section {
+  font-size: clamp(40px, 5vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--text-primary);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
